@@ -83,7 +83,7 @@ body,button,input{font-family:Jua,sans-serif}
 <div id="dock"><button id="start">처음부터 오르기</button><button id="cont" hidden>깃발에서 이어하기</button>
 <div class="row"><button id="friend">친구랑 하기</button><button id="help">조작법</button></div>
 <div id="net" class="sheet" hidden><button id="host">방 만들기</button><div class="row"><input id="code" maxlength="4" size="6" placeholder="방 코드" inputmode="numeric"><button id="join">참가</button></div><p id="room">한 명이 방을 만들고, 친구는 코드를 입력해요</p></div>
-<div id="keys" class="sheet" hidden><p><b style="color:#ff8d9b">빨간 망토</b> WASD · Space 점프 · 왼쪽 Shift 잡기</p><p><b style="color:#7fd8ee">파란 망토</b> 방향키 · Enter 점프 · 오른쪽 Shift 잡기</p><p>위에서 꾹 눌러 친구 끌어올리기: 빨강 N · 파랑 M (친구랑 하기는 각자 N) · R: 체크포인트로 · Q E: 시점</p></div></div></div>
+<div id="keys" class="sheet" hidden><p><b style="color:#ff8d9b">빨간 망토</b> WASD · Space 점프 · 왼쪽 Shift 잡기</p><p><b style="color:#7fd8ee">파란 망토</b> 방향키 · Enter 점프 · 오른쪽 Shift 잡기</p><p>위에서 꾹 눌러 친구 끌어올리기: 빨강 N · 파랑 M (친구랑 하기는 각자 N) · R: 체크포인트로</p><p>무등 점프: 친구가 Shift로 버티면 옆에서 더 높이 점프 · Q E: 시점</p></div></div></div>
 <div id="pad"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
@@ -140,14 +140,15 @@ function next(w,rise,gap,m,t,h=.8,side=0){const d=pw+w+gap;cx+=dx*d;cz+=dz*d;y+=
 const flag=()=>flags.push({x:cx,y,z:cz,dx,dz});
 next(4,0,0,Z[0].m,'',2);flag();
 const KINDS=['ruin','step','bars','gate','move','spin','lift','beam','wall','belt','ball','crumb','fan','bounce','ram','plank'],rings=[],gates=[],hints=[];
-const traps=[],MAPS=['step herd ball wall goal crumb','belt crush herd color lift rain spin','beam goal vent bars herd blink rain','color bounce goal cannon move herd rain'].map(t=>t.split(' '));
-const games=[],HINT={herd:'거리를 벌려 사슬로 5마리를 훑어 잡아요',goal:'사슬과 몸으로 공을 밀어 금색 원에 3번 넣어요',rain:'둘 다 섬 위에서 20초! 빨간 그림자를 피해요',blink:'깜빡 발판: 깜빡거리면 곧 사라져요',color:'색깔 길: 빨간 망토는 빨간 발판, 파란 망토는 파란 발판만 밟을 수 있어요',crush:'프레스: 올라간 직후에 지나가세요',cannon:'대포: 타이밍을 보거나 잡기로 버티세요',vent:'물기둥 분출구: 함께 올라서서 솟구칠 때를 기다려요',roll:'바위 굴리기: 타이밍 맞춰 뛰어넘거나 잡기로 버티세요',bars:'고리: 점프한 뒤 잡기를 꾹! 매달린 채 점프하면 다음 고리로',gate:'발판 문: 한 명이 노란 판을 밟으면 열려요. 건너간 친구도 밟아 주세요',lift:'승강기: 둘이 함께 올라타야 움직여요',belt:'컨베이어: 뒤로 밀려나요',fan:'강풍: 바람이 불면 잡기로 버티세요',wall:'높은 벽: 친구 머리를 밟고 올라가요',spin:'회전 막대: 점프로 넘거나 잡기로 버티세요',ball:'철구: 타이밍을 보거나 잡기로 버티세요'};
-function spot(G,o){o.x=G.s.x+(Math.random()-.5)*11;o.z=G.s.z+(Math.random()-.5)*11;o.y=G.s.top+(G.k=='rain'?9+Math.random()*9:.8);o.vx=o.vz=0;o.got=false}
+const traps=[],MAPS=['step herd ball wall gate crumb','belt crush fan color lift rain spin','beam goal vent bars ram blink roll','plank bounce ruin cannon move pair'].map(t=>t.split(' '));
+const games=[],HINT={pair:'빨간 구슬은 빨간 망토, 파란 구슬은 파란 망토가 모아요 (높은 건 점프!)',herd:'거리를 벌려 사슬로 5마리를 훑어 잡아요',goal:'사슬과 몸으로 공을 밀어 금색 원에 3번 넣어요',rain:'둘 다 섬 위에서 20초! 빨간 그림자를 피해요',blink:'깜빡 발판: 깜빡거리면 곧 사라져요',color:'색깔 길: 빨간 망토는 빨간 발판, 파란 망토는 파란 발판만 밟을 수 있어요',crush:'프레스: 올라간 직후에 지나가세요',cannon:'대포: 타이밍을 보거나 잡기로 버티세요',vent:'물기둥 분출구: 함께 올라서서 솟구칠 때를 기다려요',roll:'바위 굴리기: 타이밍 맞춰 뛰어넘거나 잡기로 버티세요',bars:'고리: 점프한 뒤 잡기를 꾹! 매달린 채 점프하면 다음 고리로',gate:'발판 문: 한 명이 노란 판을 밟으면 열려요. 건너간 친구도 밟아 주세요',lift:'승강기: 둘이 함께 올라타야 움직여요',belt:'컨베이어: 뒤로 밀려나요',fan:'강풍: 바람이 불면 잡기로 버티세요',wall:'높은 벽: 한 명이 Shift 꾹 → 친구가 옆에서 점프 → 올라간 사람이 N(파랑 M)',spin:'회전 막대: 점프로 넘거나 잡기로 버티세요',ball:'철구: 타이밍을 보거나 잡기로 버티세요'};
+function spot(G,o){o.x=G.s.x+(Math.random()-.5)*11;o.z=G.s.z+(Math.random()-.5)*11;o.y=G.s.top+(G.k=='rain'?9+Math.random()*9:G.k=='pair'?.8+(Math.random()<.5?1.6:0):.8);o.vx=o.vz=0;o.got=false}
 function resetGame(G){G.n=0;G.done=false;G.o.forEach(o=>{spot(G,o);if(G.k=='goal'){o.x=G.s.x;o.z=G.s.z}})}
 function playGames(){for(const G of games){const s=G.s,[A,B]=P,on=p=>Math.abs(p.x-s.x)<7.3&&Math.abs(p.z-s.z)<7.3&&p.y>s.top-1&&p.y<s.top+4;
  const near=(x,z)=>{const ax=B.x-A.x,az=B.z-A.z,u=Math.max(0,Math.min(1,((x-A.x)*ax+(z-A.z)*az)/(ax*ax+az*az||1))),px=A.x+ax*u,pz=A.z+az*u;return{px,pz,d:Math.hypot(x-px,z-pz),len:Math.hypot(ax,az)}};
  if(!G.done&&(on(A)||on(B)))for(const o of G.o){
-  if(G.k=='herd'){if(o.got)continue;for(const p of P){const d=Math.hypot(o.x-p.x,o.z-p.z)||1;if(d<3){o.vx+=(o.x-p.x)/d*.008;o.vz+=(o.z-p.z)/d*.008}}
+  if(G.k=='pair'){const q=P[o.c];if(!o.got&&Math.hypot(q.x-o.x,q.y+.8-o.y,q.z-o.z)<1.1){o.got=true;G.n++;sfx(700,.15);puff(o,o.c?'#35b8ff':'#ff4d68',10)}}
+  else if(G.k=='herd'){if(o.got)continue;for(const p of P){const d=Math.hypot(o.x-p.x,o.z-p.z)||1;if(d<3){o.vx+=(o.x-p.x)/d*.008;o.vz+=(o.z-p.z)/d*.008}}
    o.vx=o.vx*.93+(Math.random()-.5)*.012;o.vz=o.vz*.93+(Math.random()-.5)*.012;o.x+=o.vx;o.z+=o.vz;
    if(Math.abs(o.x-s.x)>6){o.x=s.x+Math.sign(o.x-s.x)*6;o.vx*=-1}if(Math.abs(o.z-s.z)>6){o.z=s.z+Math.sign(o.z-s.z)*6;o.vz*=-1}
    const c=near(o.x,o.z);if(c.len>2.5&&c.d<.45&&on(A)&&on(B)){o.got=true;G.n++;sfx(700,.15);puff(o,'#fff27a',8)}}
@@ -190,8 +191,8 @@ Z.forEach((z,zi)=>{
   if(k=='move')for(let j=0;j<3;j++){const s=next(1.2,.6,g,wood,'move',.4);s.mx=-dz;s.mz=dx}
   if(k=='crumb')for(let j=0;j<5;j++)next(.85,.5,g,lam('#c9a58a'),'crumb',.4);
   if(k=='bounce'){next(1,.3,g,red,'bounce');next(1.4,3,1,z.m)}
-  if(k=='herd'||k=='goal'||k=='rain'){const s=next(7,.3,g,z.m),G={k,s,n:0,done:false,o:[],need:k=='herd'?5:k=='goal'?3:20,lock:[]};
-   for(let j=0;j<(k=='goal'?1:5);j++){const m=k=='herd'?new T.Mesh(new T.SphereGeometry(.3,8,6),glow('#fff27a')):new T.Mesh(new T.DodecahedronGeometry(k=='goal'?.8:.7,k=='goal'?1:0),lam({color:k=='goal'?'#ffffff':'#ff6a3d',flatShading:true}));sc.add(m);G.o.push({m,x:0,y:0,z:0,vx:0,vz:0,sh:k=='rain'?box(glow('#e02040'),1.4,.04,1.4,s.x,s.top+.03,s.z):null})}
+  if(k=='herd'||k=='goal'||k=='rain'||k=='pair'){const s=next(7,.3,g,z.m),G={k,s,n:0,done:false,o:[],need:k=='herd'?5:k=='goal'?3:k=='pair'?6:20,lock:[]};
+   for(let j=0;j<(k=='goal'?1:k=='pair'?6:5);j++){const m=k=='pair'?new T.Mesh(new T.OctahedronGeometry(.45),glow(j%2?'#35b8ff':'#ff4d68')):k=='herd'?new T.Mesh(new T.SphereGeometry(.3,8,6),glow('#fff27a')):new T.Mesh(new T.DodecahedronGeometry(k=='goal'?.8:.7,k=='goal'?1:0),lam({color:k=='goal'?'#ffffff':'#ff6a3d',flatShading:true}));sc.add(m);G.o.push({m,c:j%2,x:0,y:0,z:0,vx:0,vz:0,sh:k=='rain'?box(glow('#e02040'),1.4,.04,1.4,s.x,s.top+.03,s.z):null})}
    if(k=='goal')G.mark=box(gold,3,.08,3,s.x+dx*4,s.top+.05,s.z+dz*4);
    for(let j=0;j<4;j++)G.lock.push(next(1.1,.4,.9,gold));resetGame(G);dress(G);games.push(G)}
   if(k=='wall'){next(2.2,.3,g,z.m);next(2,2.8,0,z.m,'',3.6)}
@@ -250,7 +251,7 @@ for(let i=0;i<18;i++){const g=new T.Group(),a=i*2.4,d=12+(i*7)%26,k=i%3;sc.add(g
  if(k==1){box(lam('#b8653f'),1.4,.6,2.8,0,.2,0,g);box(lam('#8a4a32'),.14,3,.14,0,2,0,g);box(lam('#fff6e6'),.08,1.8,1.3,0,2.3,.72,g);box(lam('#ff5d73'),.08,.4,.7,0,3.55,.4,g)}
  if(k==2){cyl(lam('#f4d58d'),2.6,3.2,.8,0,.1,0,g,9);cyl(lam('#9a6b45'),.22,.34,3.2,0,1.9,0,g,6);for(let j=0;j<5;j++){const l=box(lam(j%2?'#3fae6a':'#57c97a'),2.2,.16,.7,Math.cos(j*1.26),3.5,Math.sin(j*1.26),g);l.rotation.set(0,-j*1.26,-.25)}}
  toys.push({g,x:Math.cos(a)*d,z:Math.sin(a)*d+i*3,ph:i,k})}
-function dress(G){const{x,z,top}=G.s,C={herd:['#fff27a','#4b3f86','반딧불 몰이'],goal:['#ffffff','#2f8f5b','사슬 축구'],rain:['#ff9a5c','#7a2f46','별똥별 버티기']}[G.k],main=lam(C[1]),trim=lam(C[0]);
+function dress(G){const{x,z,top}=G.s,C={herd:['#fff27a','#4b3f86','반딧불 몰이'],goal:['#ffffff','#2f8f5b','사슬 축구'],rain:['#ff9a5c','#7a2f46','별똥별 버티기'],pair:['#8fe6ff','#3a5a8c','짝꿍 구슬 모으기']}[G.k],main=lam(C[1]),trim=lam(C[0]);
  G.name=C[2];box(lam('#c9bfd6'),13.4,.06,13.4,x,top+.01,z);
  for(let i=-6.6;i<=6.6;i+=2.2)for(const[a,b]of[[i,-6.8],[i,6.8],[-6.8,i],[6.8,i]]){box(STONE,.22,.8,.22,x+a,top+.4,z+b);box(trim,.34,.2,.34,x+a,top+.9,z+b)}
  for(const a of[-6.8,6.8])for(const b of[-6.8,6.8]){box(LAV,.4,3,.4,x+a,top+1.5,z+b);box(glow(C[0]),.6,.6,.6,x+a,top+3.3,z+b);for(const[r,v]of[[.6,.25],[1,.1]]){const q=new T.Mesh(new T.SphereGeometry(r,12,8),new T.MeshBasicMaterial({color:C[0],transparent:true,opacity:v,depthWrite:false}));q.position.set(x+a,top+3.3,z+b);sc.add(q)}}
@@ -269,7 +270,7 @@ function decorate(){const t=tick/60;
   if(G.jar)G.jar.forEach((b,i)=>b.visible=i<G.n);
   G.o.forEach((o,i)=>{if(o.w)o.w.forEach((w,j)=>w.rotation.z=Math.sin(tick*.9+i)*(j?.7:-.7));if(G.k=='rain'&&o.sh){const u=1+Math.max(0,o.y-s.top)*.06;o.sh.scale.set(u,u,1)}});
   if(G.pop>0){G.pop--;card='<b>성공!</b><small>다음 길이 열렸어요</small>'}
-  else if(run&&!G.done&&Math.abs((A.x+B.x)/2-s.x)<9&&Math.abs((A.z+B.z)/2-s.z)<9&&Math.abs((A.y+B.y)/2-s.top)<5){const d={herd:'거리를 벌려 사슬로 훑으세요',goal:'공을 밀어 골대 원 안으로',rain:'둘 다 섬 위에서, 빨간 고리를 피하세요'}[G.k];
+  else if(run&&!G.done&&Math.abs((A.x+B.x)/2-s.x)<9&&Math.abs((A.z+B.z)/2-s.z)<9&&Math.abs((A.y+B.y)/2-s.top)<5){const d={herd:'거리를 벌려 사슬로 훑으세요',goal:'공을 밀어 골대 원 안으로',rain:'둘 다 섬 위에서, 빨간 고리를 피하세요',pair:'자기 색 구슬을 모으세요'}[G.k];
    card='<small>'+d+'</small><i><u style="width:'+Math.min(100,G.n/G.need*100)+'%"></u></i><small>'+(G.k=='rain'?(G.n|0)+'초 / 20초':G.n+' / '+G.need)+'</small>'}}
  P.forEach((p,i)=>{let y=-99;for(const q of solids)if(!q.gone&&Math.abs(p.x-q.x)<q.w&&Math.abs(p.z-q.z)<q.d&&q.top<=p.y+.1&&q.top>y)y=q.top;const b=blobs[i];b.visible=y>-99;b.position.set(p.x,y+.09,p.z);b.scale.setScalar(Math.max(.4,1-(p.y-y)*.12))});
  motes.forEach((o,i)=>{o.position.set((A.x+B.x)/2+Math.sin(i*7.3+t*.15)*16,(A.y+B.y)/2+((i*1.7+t*.4)%14)-4,(A.z+B.z)/2+Math.cos(i*4.1+t*.12)*16)});
@@ -323,7 +324,7 @@ function follow(){const S=net.snap;if(!S)return;
  intro=S.intro;$('cap').hidden=intro<0;if(intro>=0){$('menu').hidden=true;S.intro++}else if(!run)$('menu').hidden=false;
  tick=S.tick;S.tick++;({lv,time,falls,saved,mid}=S);cps.forEach((c,k)=>c.m.material.color.set(k<=mid||c.y<flags[saved].y?'#ffd04a':'#9a96b8'));lava.position.y=lv;
  S.p.forEach(([x,y,z,vx,vz,face,hold,on,hang],i)=>{const p=P[i];if(i==1&&net.me&&run&&intro<0){predictFix(S,x,y,z,hang);return}const k=Math.hypot(x-p.x,y-p.y,z-p.z)>3?1:.25;p.x+=(x-p.x)*k;p.y+=(y-p.y)*k;p.z+=(z-p.z)*k;Object.assign(p,{vx,vz,face,hold,on:solids[on]||null,hang:rings[hang]||null})});
- const c=new Map(S.c);solids.forEach((s,i)=>{const t=c.get(i)||0;if(s.timer||t){s.timer=t;s.gone=t>34;s.mesh.visible=!s.gone}});
+ const c=new Map(S.c);solids.forEach((s,i)=>{const t=c.get(i)||0;if(s.timer||t){s.timer=t;s.gone=t>90;s.mesh.visible=!s.gone}});
  solids.filter(s=>s.t=='lift').forEach((s,i)=>{s.mesh.position.y+=S.l[i]-s.top;s.top=S.l[i]});
  S.g.forEach(([n,done,m,os],i)=>{const G=games[i];if(done&&!G.done)G.lock.forEach(q=>{q.gone=false;q.mesh.visible=true});G.n=n;G.done=done;if(m){G.mark.position.x=m[0];G.mark.position.z=m[1]}os.forEach(([x,y,z,got],j)=>Object.assign(G.o[j],{x,y,z,got}))})}
 // 파란 망토 위치는 손님이 정한다. 방장이 다시 놓거나(ep) 끌어올릴 때(reel)만 방장을 따름
@@ -357,7 +358,7 @@ function step(){
  const K=inputs();tick++;time+=1/60;
  for(const s of solids){
   if(s.t=='move'){const q=Math.sin(tick/80+s.ph)*2.2,x=s.bx+s.mx*q,z=s.bz+s.mz*q;s.dx=x-s.x;s.dz=z-s.z;s.x=x;s.z=z;s.mesh.position.x=x;s.mesh.position.z=z}
-  if(s.timer){s.timer++;s.gone=s.timer>34;s.mesh.visible=!s.gone;s.mesh.position.x=s.x+(tick%4<2?.05:-.05);if(s.timer>240){s.timer=0;s.gone=false;s.mesh.visible=true;s.mesh.position.x=s.x}}
+  if(s.timer){s.timer++;s.gone=s.timer>90;s.mesh.visible=!s.gone;s.mesh.position.x=s.x+(tick%4<2?.05:-.05);if(s.timer>330){s.timer=0;s.gone=false;s.mesh.visible=true;s.mesh.position.x=s.x}}
  }
 
  for(const s of solids)if(s.t=='lift'){const both=P.every(p=>p.on==s),v=Math.max(-.04,Math.min(.04,s.base+(both?5:0)-s.top));s.top+=v;s.mesh.position.y+=v;P.forEach(p=>{if(p.on==s)p.y=s.top})}
@@ -377,7 +378,7 @@ function step(){
   const ice=q&&Math.abs(q.top)>flags[2].y&&q.top<flags[3].y,ac=q?(ice?.04:.4):.07;
   if(q||f||s){p.vx+=(tx-p.vx)*ac;p.vz+=(tz-p.vz)*ac}
   if(p.hold)p.vx=p.vz=0;else if(f||s)p.face=Math.atan2(tx,tz);
-  if(j&&!p.jp&&q&&!p.hold){p.vy=.23;p.on=null;sfx(330)}p.jp=j;
+  if(j&&!p.jp&&q&&!p.hold){const boost=o.hold&&!o.hang&&Math.hypot(o.x-p.x,o.z-p.z)<2.2&&Math.abs(o.y-p.y)<1.2;p.vy=boost?.34:.23;p.on=null;sfx(boost?520:330);if(boost)puff(p,'#ffd04a',12)}p.jp=j;
   p.vy=Math.max(-.45,p.vy-.012);
   if(o.hold&&!o.hang&&p.y<o.y-.8)p.lift=true;
   if(!o.hold||(p.on&&p.y>o.y-.5))p.lift=false;
@@ -401,7 +402,7 @@ function step(){
   }
  }
  for(const r of traps){const s=r.s,q=r.o;
-  if(r.k=='blink'){const c=(tick+r.j*45)%210;s.gone=c>150;s.mesh.visible=!s.gone&&!(c>110&&tick%10<4)}
+  if(r.k=='blink'){const c=(tick+r.j*45)%270;s.gone=c>210;s.mesh.visible=!s.gone&&!(c>170&&tick%10<4)}
   else if(r.k=='vent'){const c=tick%170;q.visible=c<28||c>125&&tick%8<4;q.scale.y=c<28?1:.12;q.position.y=s.top+(c<28?2:.25);
    if(c<8)for(const p of P)if(p.on==s){p.vy=.43;p.on=null;shake=10;puff(p,'#c9f4ff',10);sfx(150,.3)}}
   else if(r.k=='crush'){const c=(tick+r.ph)%150,up=c<90?3.6:c<98?3.6*(98-c)/8:c<118?0:3.6*(c-118)/32;q.position.y=s.top+.85+up;
