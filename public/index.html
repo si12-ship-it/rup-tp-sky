@@ -289,7 +289,7 @@ const links=[...Array(18)].map(()=>{const o=new T.Mesh(new T.TorusGeometry(.14,.
 let lv=-8,turnCam=0,drag=null,tick=0,time=0,falls=0,saved=0,run=false,intro=-1,ca=0,safe=0;
 try{saved=Math.max(0,Math.min(3,+localStorage.getItem('rope3d')||0))}catch(e){}
 $('cont').hidden=!saved;
-function place(i){const f=flags[i];lv=f.y-9;lava.position.y=lv;P.forEach((p,j)=>Object.assign(p,{x:f.x-f.dz*(j?1:-1),y:f.y,z:f.z+f.dx*(j?1:-1),lift:false,reel:false,vx:0,vy:0,vz:0,kx:0,kz:0,on:null,hang:null,hold:false}));safe=f.y;yaw=ca=Math.atan2(-f.dx,f.dz)}
+function place(i){if(!net.me)net.ep++;const f=flags[i];lv=f.y-9;lava.position.y=lv;P.forEach((p,j)=>Object.assign(p,{x:f.x-f.dz*(j?1:-1),y:f.y,z:f.z+f.dx*(j?1:-1),lift:false,reel:false,vx:0,vy:0,vz:0,kx:0,kz:0,on:null,hang:null,hold:false}));safe=f.y;yaw=ca=Math.atan2(-f.dx,f.dz)}
 const hit=(p,s)=>!s.gone&&Math.abs(p.x-s.x)<s.w+PR&&Math.abs(p.z-s.z)<s.d+PR&&p.y<s.top-.001&&p.y+PH>s.top-s.h;
 function move(p,dx,dy,dz){
  const o=P[p==P[0]?1:0],all=o.hold?solids.concat({x:o.x,z:o.z,w:.35,d:.35,top:o.y+1,h:.5}):solids;
@@ -299,12 +299,12 @@ function move(p,dx,dy,dz){
    else if(s.top-p.y<.35)p.y=s.top;
    else p[ax]=s[ax]+(d>0?-1:1)*((ax=='x'?s.w:s.d)+PR)}}
 }
-const net={ws:null,on:false,me:0,in:{},tap:{},snap:null,hist:new Map(),err:[0,0,0],seen:0};
+const net={ws:null,on:false,me:0,in:{},tap:{},snap:null,ep:0,r:false};
 const mine=()=>[['KeyW','ArrowUp'],['KeyS','ArrowDown'],['KeyA','ArrowLeft'],['KeyD','ArrowRight'],['Space','Enter'],['ShiftLeft','ShiftRight'],['KeyN','KeyM']].map(a=>!!(keys[a[0]]||keys[a[1]]));
 function inputs(){if(net.on&&net.me){const K={KeyM:mine()[6]};mine().slice(0,6).forEach((v,j)=>K[P[1].k[j]]=v);P[0].ca=P[1].ca=ca;return K}if(!net.on)return keys;const K={},a=mine(),b=(net.in.k||[]).map((v,i)=>v||net.tap[i]);net.tap={};
  [a,b].forEach((v,i)=>P[i].k.forEach((c,j)=>K[c]=v[j]));K.KeyN=a[6];K.KeyM=b[6];P[0].ca=ca;P[1].ca=net.in.ca;return K}
 const send=o=>net.ws&&net.ws.readyState==1&&net.ws.send(JSON.stringify(o));
-const snapshot=()=>({t:'s',q:net.in.q,reel:!!P[1].reel,intro,tick,lv,time,falls,saved,run,
+const snapshot=()=>({t:'s',ep:net.ep,reel:!!P[1].reel,intro,tick,lv,time,falls,saved,run,
  p:P.map(p=>[p.x,p.y,p.z,p.vx,p.vz,p.face,p.hold,solids.indexOf(p.on),rings.indexOf(p.hang)]),
  c:solids.map((s,i)=>s.timer?[i,s.timer]:0).filter(Boolean),l:solids.filter(s=>s.t=='lift').map(s=>s.top),
  g:games.map(G=>[G.n,G.done,G.mark?[G.mark.position.x,G.mark.position.z]:0,G.o.map(o=>[o.x,o.y,o.z,o.got])])});
@@ -316,12 +316,14 @@ function follow(){const S=net.snap;if(!S)return;
  const c=new Map(S.c);solids.forEach((s,i)=>{const t=c.get(i)||0;if(s.timer||t){s.timer=t;s.gone=t>34;s.mesh.visible=!s.gone}});
  solids.filter(s=>s.t=='lift').forEach((s,i)=>{s.mesh.position.y+=S.l[i]-s.top;s.top=S.l[i]});
  S.g.forEach(([n,done,m,os],i)=>{const G=games[i];if(done&&!G.done)G.lock.forEach(q=>{q.gone=false;q.mesh.visible=true});G.n=n;G.done=done;if(m){G.mark.position.x=m[0];G.mark.position.z=m[1]}os.forEach(([x,y,z,got],j)=>Object.assign(G.o[j],{x,y,z,got}))})}
-// 방장이 마지막으로 받은 입력(S.q) 시점의 내 위치와 비교해, 그 차이만 조금씩 보정
-function predictFix(S,x,y,z,hang){const p=P[1],far=Math.hypot(x-p.x,y-p.y,z-p.z);
-  if(S.reel||hang>=0||far>3){const k=far>3?1:.3;p.x+=(x-p.x)*k;p.y+=(y-p.y)*k;p.z+=(z-p.z)*k;p.vx=p.vy=p.vz=0;p.hang=rings[hang]||null;net.hist.clear();net.err=[0,0,0];return}
-  if(S.q!==net.seen){net.seen=S.q;const h=net.hist.get(S.q);if(h)net.err=[x-h[0],y-h[1],z-h[2]]}
-  const d=net.err.map(v=>v*.12);p.x+=d[0];p.y+=d[1];p.z+=d[2];net.err=net.err.map((v,j)=>v-d[j]);
-  net.hist.forEach(h=>d.forEach((v,j)=>h[j]+=v))}
+// 파란 망토 위치는 손님이 정한다. 방장이 다시 놓거나(ep) 끌어올릴 때(reel)만 방장을 따름
+function predictFix(S,x,y,z,hang){const p=P[1];net.r=!!S.reel;
+  if(S.ep!==net.ep){net.ep=S.ep;Object.assign(p,{x,y,z,vx:0,vy:0,vz:0,kx:0,kz:0,on:null,hang:null,hold:false,lift:false})}
+  else if(S.reel){p.x+=(x-p.x)*.3;p.y+=(y-p.y)*.3;p.z+=(z-p.z)*.3;p.vx=p.vy=p.vz=p.kx=p.kz=0;p.on=p.hang=null}}
+// 방장: 손님이 보낸 파란 망토 상태를 그대로 반영
+function applyGuest(){const g=net.in,p=P[1];if(!run||!g.p||g.ep!==net.ep||g.r||p.reel)return;
+  const[x,y,z,vx,vz,face,hold,on,hang]=g.p;p.x+=(x-p.x)*.5;p.y+=(y-p.y)*.5;p.z+=(z-p.z)*.5;
+  Object.assign(p,{vx,vz,vy:0,kx:0,kz:0,face,hold,on:solids[on]||null,hang:rings[hang]||null})}
 function peerSock(code){let c;const id=code||String(1000+Math.random()*9000|0),peer=code?new Peer():new Peer('rope2sky-'+id);
  const s={readyState:1,send:d=>c&&c.open&&c.send(d),close(){s.readyState=3;peer.destroy()}},emit=o=>s.onmessage&&s.onmessage({data:JSON.stringify(o)});
  const bind=x=>{c=x;c.on('data',d=>s.onmessage&&s.onmessage({data:d}));c.on('close',()=>{s.close();s.onclose&&s.onclose()});c.on('open',()=>{if(!code){s.send(JSON.stringify({t:'ready',me:1}));emit({t:'ready',me:0})}})};
@@ -340,7 +342,7 @@ function online(code){const web=location.protocol.startsWith('http')&&!/github\.
   if(m.t=='k'){net.in=m;m.k.forEach((v,i)=>{if(v)net.tap[i]=1})}
   if(m.t=='r'&&run){falls++;place(saved)}
   if(m.t=='s')net.snap=m}}
-function sync(){if(!net.on)return;if(net.me){const q=net.q=(net.q||0)+1;net.hist.set(q,[P[1].x,P[1].y,P[1].z]);net.hist.delete(q-180);send({t:'k',k:mine(),ca,q})}else send(snapshot())}
+function sync(){if(!net.on)return;if(net.me){const p=P[1];send({t:'k',k:mine(),ca,ep:net.ep,r:net.r,p:[p.x,p.y,p.z,p.vx,p.vz,p.face,p.hold,solids.indexOf(p.on),rings.indexOf(p.hang)]})}else send(snapshot())}
 function step(){
  const K=inputs();tick++;time+=1/60;
  for(const s of solids){
@@ -399,10 +401,10 @@ function step(){
  }
  chain();playGames();
  lv=Math.max(lv,flags[saved].y-9);if(Math.max(P[0].y,P[1].y)>flags[saved].y+3)lv+=.005+saved*.0008;lava.position.y=lv;
- if(P[0].on&&P[1].on){const yy=Math.max(P[0].y,P[1].y);if(yy<safe-4)falls++;safe=yy;
+ if(!net.me&&P[0].on&&P[1].on){const yy=Math.max(P[0].y,P[1].y);if(yy<safe-4)falls++;safe=yy;
   for(let i=saved+1;i<4;i++)if(P.every(p=>Math.hypot(p.x-flags[i].x,p.z-flags[i].z)<6&&Math.abs(p.y-flags[i].y)<1)){saved=i;try{localStorage.setItem('rope3d',i)}catch(e){}}
   if(P.every(p=>Math.hypot(p.x-cx,p.z-cz)<4&&p.y>=TOP-.1)){run=false;$('menu').hidden=false;pix1($('title'),'하늘 꼭대기\n도착!',22,5);$('cont').hidden=true;saved=0;try{localStorage.removeItem('rope3d')}catch(e){}}}
- if(Math.min(P[0].y,P[1].y)<lv+.6){falls++;sfx(70,.5);place(saved)}
+ if(!net.me&&Math.min(P[0].y,P[1].y)<lv+.6){falls++;sfx(70,.5);place(saved)}
 }
 function chain(){
  const[A,B]=P,dx=B.x-A.x,dy=B.y-A.y,dz=B.z-A.z,d=Math.hypot(dx,dy,dz);if(d<=L)return;
@@ -497,6 +499,6 @@ pix1($('start'),'처음부터 오르기',16,2,DARK_TXT,'#0000');pix1($('cont'),'
 for(const[i,t]of[['friend','친구랑 하기'],['help','조작법'],['host','방 만들기'],['join','참가']])pix1($(i),t,16,2,DARK_TXT,'#0000');
 place(0);
 let last=0,acc=0;
-function loop(t){acc+=Math.min(100,t-last);last=t;while(acc>=16.67){if(run||net.me){if(net.me){if(run&&intro<0){const{m,k,...red}=P[0];step();Object.assign(P[0],red)}follow()}else step()}else{tick++;if(intro>=0)intro++}acc-=16.67}draw();if((net.f=!net.f))sync();requestAnimationFrame(loop)}
+function loop(t){acc+=Math.min(100,t-last);last=t;while(acc>=16.67){if(run||net.me){if(net.me){if(run&&intro<0){const{m,k,...red}=P[0];step();Object.assign(P[0],red)}follow()}else{step();if(net.on)applyGuest()}}else{tick++;if(intro>=0)intro++}acc-=16.67}draw();if((net.f=!net.f))sync();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script></body></html>
