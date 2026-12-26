@@ -299,12 +299,12 @@ function move(p,dx,dy,dz){
    else if(s.top-p.y<.35)p.y=s.top;
    else p[ax]=s[ax]+(d>0?-1:1)*((ax=='x'?s.w:s.d)+PR)}}
 }
-const net={ws:null,on:false,me:0,in:{},tap:{},snap:null};
+const net={ws:null,on:false,me:0,in:{},tap:{},snap:null,hist:new Map(),err:[0,0,0],seen:0};
 const mine=()=>[['KeyW','ArrowUp'],['KeyS','ArrowDown'],['KeyA','ArrowLeft'],['KeyD','ArrowRight'],['Space','Enter'],['ShiftLeft','ShiftRight'],['KeyN','KeyM']].map(a=>!!(keys[a[0]]||keys[a[1]]));
-function inputs(){if(!net.on||net.me)return keys;const K={},a=mine(),b=(net.in.k||[]).map((v,i)=>v||net.tap[i]);net.tap={};
+function inputs(){if(net.on&&net.me){const K={KeyM:mine()[6]};mine().slice(0,6).forEach((v,j)=>K[P[1].k[j]]=v);P[0].ca=P[1].ca=ca;return K}if(!net.on)return keys;const K={},a=mine(),b=(net.in.k||[]).map((v,i)=>v||net.tap[i]);net.tap={};
  [a,b].forEach((v,i)=>P[i].k.forEach((c,j)=>K[c]=v[j]));K.KeyN=a[6];K.KeyM=b[6];P[0].ca=ca;P[1].ca=net.in.ca;return K}
 const send=o=>net.ws&&net.ws.readyState==1&&net.ws.send(JSON.stringify(o));
-const snapshot=()=>({t:'s',intro,tick,lv,time,falls,saved,run,
+const snapshot=()=>({t:'s',q:net.in.q,reel:!!P[1].reel,intro,tick,lv,time,falls,saved,run,
  p:P.map(p=>[p.x,p.y,p.z,p.vx,p.vz,p.face,p.hold,solids.indexOf(p.on),rings.indexOf(p.hang)]),
  c:solids.map((s,i)=>s.timer?[i,s.timer]:0).filter(Boolean),l:solids.filter(s=>s.t=='lift').map(s=>s.top),
  g:games.map(G=>[G.n,G.done,G.mark?[G.mark.position.x,G.mark.position.z]:0,G.o.map(o=>[o.x,o.y,o.z,o.got])])});
@@ -312,10 +312,16 @@ function follow(){const S=net.snap;if(!S)return;
  if(S.run!=run){run=S.run;P.forEach(p=>p.m.visible=true);$('menu').hidden=run;$('info').hidden=!run}
  intro=S.intro;$('cap').hidden=intro<0;if(intro>=0){$('menu').hidden=true;S.intro++}else if(!run)$('menu').hidden=false;
  tick=S.tick;S.tick++;({lv,time,falls,saved}=S);lava.position.y=lv;
- S.p.forEach(([x,y,z,vx,vz,face,hold,on,hang],i)=>{const p=P[i],k=Math.hypot(x-p.x,y-p.y,z-p.z)>3?1:.25;p.x+=(x-p.x)*k;p.y+=(y-p.y)*k;p.z+=(z-p.z)*k;Object.assign(p,{vx,vz,face,hold,on:solids[on]||null,hang:rings[hang]||null})});
+ S.p.forEach(([x,y,z,vx,vz,face,hold,on,hang],i)=>{const p=P[i];if(i==1&&net.me&&run&&intro<0){predictFix(S,x,y,z,hang);return}const k=Math.hypot(x-p.x,y-p.y,z-p.z)>3?1:.25;p.x+=(x-p.x)*k;p.y+=(y-p.y)*k;p.z+=(z-p.z)*k;Object.assign(p,{vx,vz,face,hold,on:solids[on]||null,hang:rings[hang]||null})});
  const c=new Map(S.c);solids.forEach((s,i)=>{const t=c.get(i)||0;if(s.timer||t){s.timer=t;s.gone=t>34;s.mesh.visible=!s.gone}});
  solids.filter(s=>s.t=='lift').forEach((s,i)=>{s.mesh.position.y+=S.l[i]-s.top;s.top=S.l[i]});
  S.g.forEach(([n,done,m,os],i)=>{const G=games[i];if(done&&!G.done)G.lock.forEach(q=>{q.gone=false;q.mesh.visible=true});G.n=n;G.done=done;if(m){G.mark.position.x=m[0];G.mark.position.z=m[1]}os.forEach(([x,y,z,got],j)=>Object.assign(G.o[j],{x,y,z,got}))})}
+// 방장이 마지막으로 받은 입력(S.q) 시점의 내 위치와 비교해, 그 차이만 조금씩 보정
+function predictFix(S,x,y,z,hang){const p=P[1],far=Math.hypot(x-p.x,y-p.y,z-p.z);
+  if(S.reel||hang>=0||far>3){const k=far>3?1:.3;p.x+=(x-p.x)*k;p.y+=(y-p.y)*k;p.z+=(z-p.z)*k;p.vx=p.vy=p.vz=0;p.hang=rings[hang]||null;net.hist.clear();net.err=[0,0,0];return}
+  if(S.q!==net.seen){net.seen=S.q;const h=net.hist.get(S.q);if(h)net.err=[x-h[0],y-h[1],z-h[2]]}
+  const d=net.err.map(v=>v*.12);p.x+=d[0];p.y+=d[1];p.z+=d[2];net.err=net.err.map((v,j)=>v-d[j]);
+  net.hist.forEach(h=>d.forEach((v,j)=>h[j]+=v))}
 function peerSock(code){let c;const id=code||String(1000+Math.random()*9000|0),peer=code?new Peer():new Peer('rope2sky-'+id);
  const s={readyState:1,send:d=>c&&c.open&&c.send(d),close(){s.readyState=3;peer.destroy()}},emit=o=>s.onmessage&&s.onmessage({data:JSON.stringify(o)});
  const bind=x=>{c=x;c.on('data',d=>s.onmessage&&s.onmessage({data:d}));c.on('close',()=>{s.close();s.onclose&&s.onclose()});c.on('open',()=>{if(!code){s.send(JSON.stringify({t:'ready',me:1}));emit({t:'ready',me:0})}})};
@@ -334,7 +340,7 @@ function online(code){const web=location.protocol.startsWith('http')&&!/github\.
   if(m.t=='k'){net.in=m;m.k.forEach((v,i)=>{if(v)net.tap[i]=1})}
   if(m.t=='r'&&run){falls++;place(saved)}
   if(m.t=='s')net.snap=m}}
-function sync(){if(!net.on)return;if(net.me)send({t:'k',k:mine(),ca});else send(snapshot())}
+function sync(){if(!net.on)return;if(net.me){const q=net.q=(net.q||0)+1;net.hist.set(q,[P[1].x,P[1].y,P[1].z]);net.hist.delete(q-180);send({t:'k',k:mine(),ca,q})}else send(snapshot())}
 function step(){
  const K=inputs();tick++;time+=1/60;
  for(const s of solids){
@@ -474,8 +480,8 @@ function begin(i){P.forEach(p=>p.m.visible=true);if(!i)games.forEach(resetGame);
  solids.forEach(s=>{s.timer=0;s.gone=false;s.mesh.visible=true});place(i);run=true;$('menu').hidden=$('cap').hidden=true;$('info').hidden=false;document.activeElement.blur()}
 $('start').onclick=()=>{games.forEach(resetGame);$('cap').n=-1;seenT=0;place(0);intro=0;$('menu').hidden=true;$('cap').hidden=false;document.activeElement.blur()};
 $('cap').onclick=()=>{if(!net.me)begin(0)};$('cont').onclick=()=>begin(saved);
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.target.tagName=='INPUT')return;if(intro>=0&&!net.me&&(e.code=='Space'||e.code=='Enter')){e.preventDefault();begin(0)}if(e.code=='KeyR'&&run&&!e.repeat){if(net.me)send({t:'r'});else{falls++;place(saved)}}if(run)e.preventDefault()});
-addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.target.tagName=='INPUT')return;if(intro>=0&&!net.me&&(e.code=='Space'||e.code=='Enter')){e.preventDefault();begin(0)}if(e.code=='KeyR'&&run&&!e.repeat){if(net.me)send({t:'r'});else{falls++;place(saved)}}if(run)e.preventDefault();if(net.me&&!e.repeat)sync()});
+addEventListener('keyup',e=>{keys[e.code]=false;if(net.me)sync()});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 P.forEach(p=>{const d=document.createElement('div');$('pad').append(d);[['점프',4],['▲',0],['잡기',5],['◀',2],['▼',1],['▶',3]].forEach(([n,i])=>{const b=document.createElement('button'),k=p.k[i];b.textContent=n;d.append(b);
  b.onpointerdown=e=>{e.preventDefault();b.releasePointerCapture(e.pointerId);keys[k]=true};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=false})});
 $('c').onpointerdown=e=>drag=e.clientX;addEventListener('pointerup',()=>drag=null);addEventListener('pointermove',e=>{if(drag!=null){turnCam+=(e.clientX-drag)*.008;drag=e.clientX}});
@@ -491,6 +497,6 @@ pix1($('start'),'처음부터 오르기',16,2,DARK_TXT,'#0000');pix1($('cont'),'
 for(const[i,t]of[['friend','친구랑 하기'],['help','조작법'],['host','방 만들기'],['join','참가']])pix1($(i),t,16,2,DARK_TXT,'#0000');
 place(0);
 let last=0,acc=0;
-function loop(t){acc+=Math.min(100,t-last);last=t;while(acc>=16.67){if(run||net.me){if(net.me){const keep=P.map(p=>({x:p.x,y:p.y,z:p.z}));step();P.forEach((p,i)=>Object.assign(p,keep[i]));follow()}else step()}else{tick++;if(intro>=0)intro++}acc-=16.67}draw();if((net.f=!net.f))sync();requestAnimationFrame(loop)}
+function loop(t){acc+=Math.min(100,t-last);last=t;while(acc>=16.67){if(run||net.me){if(net.me){if(run&&intro<0){const{m,k,...red}=P[0];step();Object.assign(P[0],red)}follow()}else step()}else{tick++;if(intro>=0)intro++}acc-=16.67}draw();if((net.f=!net.f))sync();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script></body></html>
