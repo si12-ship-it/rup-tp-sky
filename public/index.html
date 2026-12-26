@@ -83,7 +83,7 @@ body,button,input{font-family:Jua,sans-serif}
 <div id="dock"><button id="start">처음부터 오르기</button><button id="cont" hidden>깃발에서 이어하기</button>
 <div class="row"><button id="friend">친구랑 하기</button><button id="help">조작법</button></div>
 <div id="net" class="sheet" hidden><button id="host">방 만들기</button><div class="row"><input id="code" maxlength="4" size="6" placeholder="방 코드" inputmode="numeric"><button id="join">참가</button></div><p id="room">한 명이 방을 만들고, 친구는 코드를 입력해요</p></div>
-<div id="keys" class="sheet" hidden><p><b style="color:#ff8d9b">빨간 망토</b> WASD · Space 점프 · 왼쪽 Shift 잡기</p><p><b style="color:#7fd8ee">파란 망토</b> 방향키 · Enter 점프 · 오른쪽 Shift 잡기</p><p>위에서 꾹 눌러 친구 끌어올리기: 빨강 N · 파랑 M (친구랑 하기는 각자 N) · R: 깃발로 · Q E: 시점</p></div></div></div>
+<div id="keys" class="sheet" hidden><p><b style="color:#ff8d9b">빨간 망토</b> WASD · Space 점프 · 왼쪽 Shift 잡기</p><p><b style="color:#7fd8ee">파란 망토</b> 방향키 · Enter 점프 · 오른쪽 Shift 잡기</p><p>위에서 꾹 눌러 친구 끌어올리기: 빨강 N · 파랑 M (친구랑 하기는 각자 N) · R: 체크포인트로 · Q E: 시점</p></div></div></div>
 <div id="pad"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
@@ -203,6 +203,16 @@ Z.forEach((z,zi)=>{
  const s=next(3.5,.8,1.2,Z[Math.min(3,zi+1)].m);box(Z[zi].m[0],3,y+8,3,s.x,(y-9)/2,s.z);for(let j=0;j<5;j++){const d=(j%2?1:-1)*(12+rnd()*14),h=4+rnd()*14;box(Z[zi].m,3+rnd()*5,h,3+rnd()*5,s.x-dz*d+dx*j*4,y-6-h/2,s.z+dx*d+dz*j*4)}
  box(iron,.2,3,.2,s.x,y+1.5,s.z);box(gold,1.2,.7,.1,s.x+.6,y+2.6,s.z);flag();
 });
+const cps=[];let mid=-1;
+{const at=(a,b)=>Math.abs(a.x-b.x)<.1&&Math.abs(a.z-b.z)<.1&&Math.abs(a.y-(b.y??b.top))<.1;
+ const fi=flags.map(f=>path.findIndex(q=>at(f,q)));let last=0;
+ path.forEach((q,i)=>{if(fi.includes(i)){last=i;return}
+  const s=solids.find(s=>!s.t&&at(q,s)&&s.w>=1&&s.w<=7);
+  if(!s||i-last<5||fi.some(j=>j>i&&j-i<4)||haz.some(h=>h.s==s)||traps.some(h=>h.s==s)||games.some(G=>G.lock.includes(s))||gates.some(g=>at(q,{x:g.door.x,z:g.door.z,y:g.door.top-6})))return;
+  last=i;const x=q.x+q.dz*(s.w-.35),z=q.z-q.dx*(s.w-.35);
+  box(iron,.14,1.8,.14,x,q.y+.9,z);const m=new T.Mesh(new T.BoxGeometry(.8,.5,.08),new T.MeshBasicMaterial({color:'#9a96b8'}));m.position.set(x+.4,q.y+1.55,z);sc.add(m);
+  cps.push({x:q.x,y:q.y,z:q.z,dx:q.dx,dz:q.dz,w:s.w,m})})}
+const savePoint=i=>cps[mid]||flags[i];
 const TOP=y,star=box(gold,1.6,1.6,1.6,cx,y+4,cz);
 {const sh=new T.Shape();for(let i=0;i<10;i++){const r=i%2?.62:1.35,a=Math.PI/2+i*Math.PI/5;sh[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}
  star.geometry=new T.ExtrudeGeometry(sh,{depth:.35,bevelThickness:.16,bevelSize:.12,bevelSegments:2});star.geometry.center();
@@ -287,9 +297,9 @@ const mk=(k,c,d)=>({k,x:0,y:0,z:0,vx:0,vy:0,vz:0,kx:0,kz:0,on:null,hold:false,jp
 const P=[mk(['KeyW','KeyS','KeyA','KeyD','Space','ShiftLeft'],'#d9485a','#8f2d4e'),mk(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','ShiftRight'],'#3f9fb5','#276078')];
 const links=[...Array(18)].map(()=>{const o=new T.Mesh(new T.TorusGeometry(.14,.045,4,6),iron);sc.add(o);return o});
 let lv=-8,turnCam=0,drag=null,tick=0,time=0,falls=0,saved=0,run=false,intro=-1,ca=0,safe=0;
-try{saved=Math.max(0,Math.min(3,+localStorage.getItem('rope3d')||0))}catch(e){}
-$('cont').hidden=!saved;
-function place(i){if(!net.me)net.ep++;const f=flags[i];lv=f.y-9;lava.position.y=lv;P.forEach((p,j)=>Object.assign(p,{x:f.x-f.dz*(j?1:-1),y:f.y,z:f.z+f.dx*(j?1:-1),lift:false,reel:false,vx:0,vy:0,vz:0,kx:0,kz:0,on:null,hang:null,hold:false}));safe=f.y;yaw=ca=Math.atan2(-f.dx,f.dz)}
+try{saved=Math.max(0,Math.min(3,+localStorage.getItem('rope3d')||0));const v=localStorage.getItem('rope3dm');if(v!=null&&cps[+v])mid=+v}catch(e){}
+$('cont').hidden=!saved&&mid<0;
+function place(i){if(!net.me)net.ep++;const f=savePoint(i);lv=f.y-9;lava.position.y=lv;P.forEach((p,j)=>Object.assign(p,{x:f.x-f.dz*(j?1:-1)*Math.min(1,(f.w||9)-.45),y:f.y,z:f.z+f.dx*(j?1:-1)*Math.min(1,(f.w||9)-.45),lift:false,reel:false,vx:0,vy:0,vz:0,kx:0,kz:0,on:null,hang:null,hold:false}));safe=f.y;yaw=ca=Math.atan2(-f.dx,f.dz)}
 const hit=(p,s)=>!s.gone&&Math.abs(p.x-s.x)<s.w+PR&&Math.abs(p.z-s.z)<s.d+PR&&p.y<s.top-.001&&p.y+PH>s.top-s.h;
 function move(p,dx,dy,dz){
  const o=P[p==P[0]?1:0],all=o.hold?solids.concat({x:o.x,z:o.z,w:.35,d:.35,top:o.y+1,h:.5}):solids;
@@ -304,14 +314,14 @@ const mine=()=>[['KeyW','ArrowUp'],['KeyS','ArrowDown'],['KeyA','ArrowLeft'],['K
 function inputs(){if(net.on&&net.me){const K={KeyM:mine()[6]};mine().slice(0,6).forEach((v,j)=>K[P[1].k[j]]=v);P[0].ca=P[1].ca=ca;return K}if(!net.on)return keys;const K={},a=mine(),b=(net.in.k||[]).map((v,i)=>v||net.tap[i]);net.tap={};
  [a,b].forEach((v,i)=>P[i].k.forEach((c,j)=>K[c]=v[j]));K.KeyN=a[6];K.KeyM=b[6];P[0].ca=ca;P[1].ca=net.in.ca;return K}
 const send=o=>net.ws&&net.ws.readyState==1&&net.ws.send(JSON.stringify(o));
-const snapshot=()=>({t:'s',ep:net.ep,reel:!!P[1].reel,intro,tick,lv,time,falls,saved,run,
+const snapshot=()=>({t:'s',ep:net.ep,reel:!!P[1].reel,intro,tick,lv,time,falls,saved,mid,run,
  p:P.map(p=>[p.x,p.y,p.z,p.vx,p.vz,p.face,p.hold,solids.indexOf(p.on),rings.indexOf(p.hang)]),
  c:solids.map((s,i)=>s.timer?[i,s.timer]:0).filter(Boolean),l:solids.filter(s=>s.t=='lift').map(s=>s.top),
  g:games.map(G=>[G.n,G.done,G.mark?[G.mark.position.x,G.mark.position.z]:0,G.o.map(o=>[o.x,o.y,o.z,o.got])])});
 function follow(){const S=net.snap;if(!S)return;
  if(S.run!=run){run=S.run;P.forEach(p=>p.m.visible=true);$('menu').hidden=run;$('info').hidden=!run}
  intro=S.intro;$('cap').hidden=intro<0;if(intro>=0){$('menu').hidden=true;S.intro++}else if(!run)$('menu').hidden=false;
- tick=S.tick;S.tick++;({lv,time,falls,saved}=S);lava.position.y=lv;
+ tick=S.tick;S.tick++;({lv,time,falls,saved,mid}=S);cps.forEach((c,k)=>c.m.material.color.set(k<=mid||c.y<flags[saved].y?'#ffd04a':'#9a96b8'));lava.position.y=lv;
  S.p.forEach(([x,y,z,vx,vz,face,hold,on,hang],i)=>{const p=P[i];if(i==1&&net.me&&run&&intro<0){predictFix(S,x,y,z,hang);return}const k=Math.hypot(x-p.x,y-p.y,z-p.z)>3?1:.25;p.x+=(x-p.x)*k;p.y+=(y-p.y)*k;p.z+=(z-p.z)*k;Object.assign(p,{vx,vz,face,hold,on:solids[on]||null,hang:rings[hang]||null})});
  const c=new Map(S.c);solids.forEach((s,i)=>{const t=c.get(i)||0;if(s.timer||t){s.timer=t;s.gone=t>34;s.mesh.visible=!s.gone}});
  solids.filter(s=>s.t=='lift').forEach((s,i)=>{s.mesh.position.y+=S.l[i]-s.top;s.top=S.l[i]});
@@ -338,7 +348,7 @@ function online(code){const web=location.protocol.startsWith('http')&&!/github\.
  ws.onmessage=e=>{const m=JSON.parse(e.data);
   if(m.t=='room')say('방 코드 '+m.code+' · 친구를 기다리는 중');
   if(m.t=='err'){ws.onclose=null;ws.close();net.ws=null;say(m.msg)}
-  if(m.t=='ready'){net.on=true;net.me=m.me;say(m.me?'접속 완료! 방장이 시작하면 함께 출발해요 (파란 망토)':'친구가 들어왔어요! 시작을 누르세요 (빨간 망토)');$('start').hidden=!!m.me;$('cont').hidden=!!m.me||!saved;$('pad').children[1-m.me].hidden=true}
+  if(m.t=='ready'){net.on=true;net.me=m.me;say(m.me?'접속 완료! 방장이 시작하면 함께 출발해요 (파란 망토)':'친구가 들어왔어요! 시작을 누르세요 (빨간 망토)');$('start').hidden=!!m.me;$('cont').hidden=!!m.me||(!saved&&mid<0);$('pad').children[1-m.me].hidden=true}
   if(m.t=='k'){net.in=m;m.k.forEach((v,i)=>{if(v)net.tap[i]=1})}
   if(m.t=='r'&&run){falls++;place(saved)}
   if(m.t=='s')net.snap=m}}
@@ -400,11 +410,14 @@ function step(){
    for(const p of P)if(!p.hold&&Math.abs(p.y+.7-q.position.y)<1.1&&Math.hypot(p.x-q.position.x,p.z-q.position.z)<.85){p.kx=r.ux*.34;p.kz=r.uz*.34;p.vy=.14;p.on=null;sfx(90,.2)}}
  }
  chain();playGames();
- lv=Math.max(lv,flags[saved].y-9);if(Math.max(P[0].y,P[1].y)>flags[saved].y+3)lv+=.005+saved*.0008;lava.position.y=lv;
+ lv=Math.max(lv,savePoint(saved).y-9);if(Math.max(P[0].y,P[1].y)>savePoint(saved).y+3)lv+=.005+saved*.0008;lava.position.y=lv;
  if(!net.me&&P[0].on&&P[1].on){const yy=Math.max(P[0].y,P[1].y);if(yy<safe-4)falls++;safe=yy;
-  for(let i=saved+1;i<4;i++)if(P.every(p=>Math.hypot(p.x-flags[i].x,p.z-flags[i].z)<6&&Math.abs(p.y-flags[i].y)<1)){saved=i;try{localStorage.setItem('rope3d',i)}catch(e){}}
-  if(P.every(p=>Math.hypot(p.x-cx,p.z-cz)<4&&p.y>=TOP-.1)){run=false;$('menu').hidden=false;pix1($('title'),'하늘 꼭대기\n도착!',22,5);$('cont').hidden=true;saved=0;try{localStorage.removeItem('rope3d')}catch(e){}}}
- if(!net.me&&Math.min(P[0].y,P[1].y)<lv+.6){falls++;sfx(70,.5);place(saved)}
+  for(let i=saved+1;i<4;i++)if(P.every(p=>Math.hypot(p.x-flags[i].x,p.z-flags[i].z)<6&&Math.abs(p.y-flags[i].y)<1)){saved=i;mid=-1;try{localStorage.setItem('rope3d',i);localStorage.removeItem('rope3dm')}catch(e){}}
+  if(P.every(p=>Math.hypot(p.x-cx,p.z-cz)<4&&p.y>=TOP-.1)){run=false;$('menu').hidden=false;pix1($('title'),'하늘 꼭대기\n도착!',22,5);$('cont').hidden=true;saved=0;mid=-1;try{localStorage.removeItem('rope3d');localStorage.removeItem('rope3dm')}catch(e){}}}
+ if(!net.me&&Math.max(P[0].y,P[1].y)<lv+.6){falls++;sfx(70,.5);place(saved)}
+ else P.forEach(p=>{if(p.y<lv+.6){p.y=lv+.6;p.vy=0;p.vx*=.8;p.vz*=.8;p.kx=p.kz=0}});
+ if(!net.me&&P[0].on&&P[1].on)cps.forEach((c,k)=>{if(k>mid&&c.y>flags[saved].y&&P.every(p=>Math.hypot(p.x-c.x,p.z-c.z)<c.w+1&&Math.abs(p.y-c.y)<1)){mid=k;sfx(660,.4);puff(c,'#ffd04a',20);try{localStorage.setItem('rope3dm',k)}catch(e){}}});
+ cps.forEach((c,k)=>c.m.material.color.set(k<=mid||c.y<flags[saved].y?'#ffd04a':'#9a96b8'));
 }
 function chain(){
  const[A,B]=P,dx=B.x-A.x,dy=B.y-A.y,dz=B.z-A.z,d=Math.hypot(dx,dy,dz);if(d<=L)return;
@@ -470,7 +483,7 @@ function draw(){
  links.forEach((o,i)=>{const s=(i+.5)/links.length;o.position.set(A.x+(B.x-A.x)*s,A.y+(B.y-A.y)*s+.6-Math.sin(s*Math.PI)*Math.min(sag,.55),A.z+(B.z-A.z)*s);o.lookAt(B.x,B.y+.6,B.z);o.rotateY(Math.PI/2);o.rotateX(i%2*1.57)});
  star.rotation.y=tick/40;sun.position.set(cam.position.x+4,h+18,cam.position.z+6);sun.target.position.set(bx,h,bz);
  $('info').textContent=`맵 ${zi+1} ${Z[zi].n} | 높이 ${Math.max(0,my|0)}/${TOP|0}m | 추락 ${falls} | ${time/60|0}분 ${time%60|0}초`;
- if(run)$('info').append(' | 낙하선까지 '+Math.max(0,Math.min(A.y,B.y)-lv|0)+'m');
+ if(run&&Math.min(A.y,B.y)<lv+.7)$('info').append(' | 친구가 빠졌어요! 위에서 끌어올리세요');else if(run)$('info').append(' | 낙하선까지 '+Math.max(0,Math.min(A.y,B.y)-lv|0)+'m');
  const near=run&&hints.find(q=>Math.hypot(mx-q.x,my-q.y,mz-q.z)<7);if(near){const e=document.createElement('div');e.textContent=near.t;e.style.color='#ffd76e';$('info').append(e)}
  lavaU.t.value=tick/60;lavaU.h.value.set(['#ffc2a1','#f3e3d3','#e2f6ff','#ffe3f1'][zi]);lava.position.x=mx;lava.position.z=mz;
  puffs.forEach(o=>{if(o.life>0){o.life--;o.position.add(o.v);o.v.y-=.004;o.scale.setScalar(o.life/30)}o.visible=o.life>0});
@@ -478,10 +491,10 @@ function draw(){
  decorate();
  ren.render(sc,cam);
 }
-function begin(i){P.forEach(p=>p.m.visible=true);if(!i)games.forEach(resetGame);intro=-1;time=falls=0;saved=i;if(!i)try{localStorage.removeItem('rope3d')}catch(e){}
+function begin(i,c){if(!c)mid=-1;P.forEach(p=>p.m.visible=true);if(!c)games.forEach(resetGame);intro=-1;time=falls=0;saved=i;if(!c)try{localStorage.removeItem('rope3d');localStorage.removeItem('rope3dm')}catch(e){}
  solids.forEach(s=>{s.timer=0;s.gone=false;s.mesh.visible=true});place(i);run=true;$('menu').hidden=$('cap').hidden=true;$('info').hidden=false;document.activeElement.blur()}
-$('start').onclick=()=>{games.forEach(resetGame);$('cap').n=-1;seenT=0;place(0);intro=0;$('menu').hidden=true;$('cap').hidden=false;document.activeElement.blur()};
-$('cap').onclick=()=>{if(!net.me)begin(0)};$('cont').onclick=()=>begin(saved);
+$('start').onclick=()=>{games.forEach(resetGame);$('cap').n=-1;seenT=0;mid=-1;place(0);intro=0;$('menu').hidden=true;$('cap').hidden=false;document.activeElement.blur()};
+$('cap').onclick=()=>{if(!net.me)begin(0)};$('cont').onclick=()=>begin(saved,1);
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.target.tagName=='INPUT')return;if(intro>=0&&!net.me&&(e.code=='Space'||e.code=='Enter')){e.preventDefault();begin(0)}if(e.code=='KeyR'&&run&&!e.repeat){if(net.me)send({t:'r'});else{falls++;place(saved)}}if(run)e.preventDefault();if(net.me&&!e.repeat)sync()});
 addEventListener('keyup',e=>{keys[e.code]=false;if(net.me)sync()});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 P.forEach(p=>{const d=document.createElement('div');$('pad').append(d);[['점프',4],['▲',0],['잡기',5],['◀',2],['▼',1],['▶',3]].forEach(([n,i])=>{const b=document.createElement('button'),k=p.k[i];b.textContent=n;d.append(b);
