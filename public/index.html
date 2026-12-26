@@ -83,7 +83,7 @@ body,button,input{font-family:Jua,sans-serif}
 <div id="dock"><button id="start">처음부터 오르기</button><button id="cont" hidden>깃발에서 이어하기</button>
 <div class="row"><button id="friend">친구랑 하기</button><button id="help">조작법</button></div>
 <div id="net" class="sheet" hidden><button id="host">방 만들기</button><div class="row"><input id="code" maxlength="4" size="6" placeholder="방 코드" inputmode="numeric"><button id="join">참가</button></div><p id="room">한 명이 방을 만들고, 친구는 코드를 입력해요</p></div>
-<div id="keys" class="sheet" hidden><p><b style="color:#ff8d9b">빨간 망토</b> WASD · Space 점프 · 왼쪽 Shift 잡기</p><p><b style="color:#7fd8ee">파란 망토</b> 방향키 · Enter 점프 · 오른쪽 Shift 잡기</p><p>N 꾹: 친구 끌어올리기 · R: 깃발로 · Q E: 시점</p></div></div></div>
+<div id="keys" class="sheet" hidden><p><b style="color:#ff8d9b">빨간 망토</b> WASD · Space 점프 · 왼쪽 Shift 잡기</p><p><b style="color:#7fd8ee">파란 망토</b> 방향키 · Enter 점프 · 오른쪽 Shift 잡기</p><p>위에서 꾹 눌러 친구 끌어올리기: 빨강 N · 파랑 M (친구랑 하기는 각자 N) · R: 깃발로 · Q E: 시점</p></div></div></div>
 <div id="pad"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
@@ -300,9 +300,9 @@ function move(p,dx,dy,dz){
    else p[ax]=s[ax]+(d>0?-1:1)*((ax=='x'?s.w:s.d)+PR)}}
 }
 const net={ws:null,on:false,me:0,in:{},tap:{},snap:null};
-const mine=()=>[['KeyW','ArrowUp'],['KeyS','ArrowDown'],['KeyA','ArrowLeft'],['KeyD','ArrowRight'],['Space','Enter'],['ShiftLeft','ShiftRight'],['KeyN','KeyN']].map(a=>!!(keys[a[0]]||keys[a[1]]));
+const mine=()=>[['KeyW','ArrowUp'],['KeyS','ArrowDown'],['KeyA','ArrowLeft'],['KeyD','ArrowRight'],['Space','Enter'],['ShiftLeft','ShiftRight'],['KeyN','KeyM']].map(a=>!!(keys[a[0]]||keys[a[1]]));
 function inputs(){if(!net.on||net.me)return keys;const K={},a=mine(),b=(net.in.k||[]).map((v,i)=>v||net.tap[i]);net.tap={};
- [a,b].forEach((v,i)=>P[i].k.forEach((c,j)=>K[c]=v[j]));K.KeyN=a[6]||b[6];P[0].ca=ca;P[1].ca=net.in.ca;return K}
+ [a,b].forEach((v,i)=>P[i].k.forEach((c,j)=>K[c]=v[j]));K.KeyN=a[6];K.KeyM=b[6];P[0].ca=ca;P[1].ca=net.in.ca;return K}
 const send=o=>net.ws&&net.ws.readyState==1&&net.ws.send(JSON.stringify(o));
 const snapshot=()=>({t:'s',intro,tick,lv,time,falls,saved,run,
  p:P.map(p=>[p.x,p.y,p.z,p.vx,p.vz,p.face,p.hold,solids.indexOf(p.on),rings.indexOf(p.hang)]),
@@ -312,7 +312,7 @@ function follow(){const S=net.snap;if(!S)return;
  if(S.run!=run){run=S.run;P.forEach(p=>p.m.visible=true);$('menu').hidden=run;$('info').hidden=!run}
  intro=S.intro;$('cap').hidden=intro<0;if(intro>=0){$('menu').hidden=true;S.intro++}else if(!run)$('menu').hidden=false;
  tick=S.tick;S.tick++;({lv,time,falls,saved}=S);lava.position.y=lv;
- S.p.forEach(([x,y,z,vx,vz,face,hold,on,hang],i)=>{const p=P[i],k=Math.hypot(x-p.x,y-p.y,z-p.z)>3?1:.4;p.x+=(x-p.x)*k;p.y+=(y-p.y)*k;p.z+=(z-p.z)*k;Object.assign(p,{vx,vz,face,hold,on:solids[on]||null,hang:rings[hang]||null})});
+ S.p.forEach(([x,y,z,vx,vz,face,hold,on,hang],i)=>{const p=P[i],k=Math.hypot(x-p.x,y-p.y,z-p.z)>3?1:.25;p.x+=(x-p.x)*k;p.y+=(y-p.y)*k;p.z+=(z-p.z)*k;Object.assign(p,{vx,vz,face,hold,on:solids[on]||null,hang:rings[hang]||null})});
  const c=new Map(S.c);solids.forEach((s,i)=>{const t=c.get(i)||0;if(s.timer||t){s.timer=t;s.gone=t>34;s.mesh.visible=!s.gone}});
  solids.filter(s=>s.t=='lift').forEach((s,i)=>{s.mesh.position.y+=S.l[i]-s.top;s.top=S.l[i]});
  S.g.forEach(([n,done,m,os],i)=>{const G=games[i];if(done&&!G.done)G.lock.forEach(q=>{q.gone=false;q.mesh.visible=true});G.n=n;G.done=done;if(m){G.mark.position.x=m[0];G.mark.position.z=m[1]}os.forEach(([x,y,z,got],j)=>Object.assign(G.o[j],{x,y,z,got}))})}
@@ -347,7 +347,7 @@ function step(){
  P.forEach((p,i)=>{const a=net.on&&p.ca!=null?p.ca:ca,fx=-Math.sin(a),fz=Math.cos(a);
   const[u,d,l,r,j,h]=p.k.map(k=>K[k]),o=P[1-i],q=p.on;
   if(q&&q.t=='move'){p.x+=q.dx;p.z+=q.dz}
-  p.reel=!!(K.KeyN&&o.on&&!o.reel&&(p.reel||p.y<o.y-.8));
+  p.reel=!!((i?K.KeyN:K.KeyM)&&o.on&&!o.reel&&(p.reel||p.y<o.y-.8));
   if(p.reel){const ox=o.x-p.x,oz=o.z-p.z,n=Math.hypot(ox,oz);p.on=p.hang=null;p.hold=p.lift=false;p.vx=p.vy=p.vz=p.kx=p.kz=0;
    if(p.y<o.y+.6)p.y+=.13;else{const k=Math.min(.12,n)/(n||1);p.x+=ox*k;p.z+=oz*k;if(n<.6)p.reel=false}return}
   p.cd=Math.max(0,(p.cd||0)-1);
@@ -491,6 +491,6 @@ pix1($('start'),'처음부터 오르기',16,2,DARK_TXT,'#0000');pix1($('cont'),'
 for(const[i,t]of[['friend','친구랑 하기'],['help','조작법'],['host','방 만들기'],['join','참가']])pix1($(i),t,16,2,DARK_TXT,'#0000');
 place(0);
 let last=0,acc=0;
-function loop(t){acc+=Math.min(100,t-last);last=t;while(acc>=16.67){if(run||net.me){step();if(net.me)follow()}else{tick++;if(intro>=0)intro++}acc-=16.67}draw();if((net.f=!net.f))sync();requestAnimationFrame(loop)}
+function loop(t){acc+=Math.min(100,t-last);last=t;while(acc>=16.67){if(run||net.me){if(net.me){const keep=P.map(p=>({x:p.x,y:p.y,z:p.z}));step();P.forEach((p,i)=>Object.assign(p,keep[i]));follow()}else step()}else{tick++;if(intro>=0)intro++}acc-=16.67}draw();if((net.f=!net.f))sync();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script></body></html>
