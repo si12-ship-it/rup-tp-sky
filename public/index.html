@@ -220,7 +220,7 @@ Z.forEach((z,zi)=>{
    (k=='spin'?mkSpin:k=='ball'?mkBall:mkRam)(o);
    haz.push({k,s,o,a:Math.atan2(dx,-dz),sp:.034+zi*.008,ph:rnd()*6})}
  }
- const s=next(3.5,.8,1.2,Z[Math.min(3,zi+1)].m);box(Z[zi].m[0],3,y+8,3,s.x,(y-9)/2,s.z);for(let j=0;j<5;j++){const d=(j%2?1:-1)*(12+rnd()*14),h=4+rnd()*14;box(Z[zi].m,3+rnd()*5,h,3+rnd()*5,s.x-dz*d+dx*j*4,y-6-h/2,s.z+dx*d+dz*j*4)}
+ const s=next(3.5,.8,1.2,Z[Math.min(3,zi+1)].m);for(let j=0;j<20;j++)rnd();
  box(iron,.2,3,.2,s.x,y+1.5,s.z);box(gold,1.2,.7,.1,s.x+.6,y+2.6,s.z);flag();
 });
 const cps=[];let mid=-1;
@@ -254,7 +254,7 @@ solids.forEach((s,n)=>{if(zoneAt(s.top)!=2||(s.t&&s.t!='fan')||s.w>8)return;cons
     [[0,.17,len],[-.22,.1,len*.55],[.2,.08,len*.38]].forEach(([o,r,l])=>icicle(s.mesh,px+(along?o:0),-h/2+.02,pz+(along?0:o),r,l))}
   for(let k=0;k<8;k++){const c=new T.Mesh(new T.SphereGeometry(.26+(k%3)*.07,8,6),SNOW),a=k*Math.PI/4;c.scale.y=.45;c.position.set(Math.round(Math.cos(a))*s.w*.93,h/2,Math.round(Math.sin(a))*s.d*.93);if(k%2)s.mesh.add(c)}});
 const AIR=[['#fff1b8',.14,.004,.012],['#ffc9a0',.12,.035,.01],['#ffffff',.17,-.035,.02],['#ffe0fb',.16,.008,.006]],airN=260,airP=new Float32Array(airN*3).map(()=>(Math.random()-.5)*30);
-const air=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({color:'#fff',size:.15,transparent:true,opacity:.9,depthWrite:false}));air.geometry.setAttribute('position',new T.BufferAttribute(airP,3));air.frustumCulled=false;sc.add(air);
+const air=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({color:'#fff',size:.15,transparent:true,opacity:.9,depthWrite:false}));air.geometry.setAttribute('position',new T.BufferAttribute(airP,3));air.frustumCulled=false;air.visible=false;sc.add(air);
 {const c=document.createElement('canvas');c.width=c.height=32;const k=c.getContext('2d');k.fillStyle='#fff';k.beginPath();k.arc(16,16,14,0,7);k.fill();const dot=new T.CanvasTexture(c);[air,...storms.map(m=>m.o)].forEach(o=>{o.material.map=dot;o.material.alphaTest=.1;o.material.depthWrite=false})}
 function weather(){const z=zoneAt(P[0].y),[col,size,vy,vx]=AIR[z];air.material.color.set(col);air.material.size=size;
   for(let i=0;i<airN;i++){const k=i*3;airP[k]+=vx+Math.sin((tick+i*7)/40)*.008;airP[k+1]+=vy;if(airP[k]>15)airP[k]-=30;if(airP[k+1]>15)airP[k+1]-=30;if(airP[k+1]<-15)airP[k+1]+=30}
@@ -346,7 +346,7 @@ const links=[...Array(18)].map(()=>{const o=new T.Mesh(new T.TorusGeometry(.14,.
 let lv=-8,turnCam=0,drag=null,tick=0,time=0,falls=0,saved=0,run=false,intro=-1,ca=0,safe=0;
 try{saved=Math.max(0,Math.min(3,+localStorage.getItem('rope3d')||0));const v=localStorage.getItem('rope3dm');if(v!=null&&cps[+v])mid=+v}catch(e){}
 $('cont').hidden=!saved&&mid<0;
-function place(i){if(!net.me)net.ep++;const f=savePoint(i);lv=f.y-9;lava.position.y=lv;P.forEach((p,j)=>Object.assign(p,{x:f.x-f.dz*(j?1:-1)*Math.min(1,(f.w||9)-.45),y:f.y,z:f.z+f.dx*(j?1:-1)*Math.min(1,(f.w||9)-.45),lift:false,reel:false,vx:0,vy:0,vz:0,kx:0,kz:0,on:null,hang:null,hold:false}));safe=f.y;yaw=ca=Math.atan2(-f.dx,f.dz)}
+function place(i){if(!net.me)net.ep++;const f=savePoint(i);yaw=Math.atan2(-f.dx,f.dz);turnCam=0;lv=f.y-9;lava.position.y=lv;P.forEach((p,j)=>Object.assign(p,{x:f.x-f.dz*(j?1:-1)*Math.min(1,(f.w||9)-.45),y:f.y,z:f.z+f.dx*(j?1:-1)*Math.min(1,(f.w||9)-.45),lift:false,reel:false,vx:0,vy:0,vz:0,kx:0,kz:0,on:null,hang:null,hold:false}));safe=f.y;yaw=ca=Math.atan2(-f.dx,f.dz)}
 const hit=(p,s)=>!s.gone&&Math.abs(p.x-s.x)<s.w+PR&&Math.abs(p.z-s.z)<s.d+PR&&p.y<s.top-.001&&p.y+PH>s.top-s.h;
 function move(p,dx,dy,dz){
  const o=P[p==P[0]?1:0],all=o.hold?solids.concat({x:o.x,z:o.z,w:.35,d:.35,top:o.y+1,h:.5}):solids;
@@ -518,7 +518,6 @@ function draw(){
  const[A,B]=P,mx=(A.x+B.x)/2,my=(A.y+B.y)/2,mz=(A.z+B.z)/2;
  let h=my,bx=mx,bz=mz,near0,best=1e9;
  for(const q of path){const d=Math.hypot(q.x-mx,(q.y-my)*2,q.z-mz);if(d<best){best=d;near0=q}}
- const want=Math.atan2(-near0.dx,near0.dz);yaw+=Math.atan2(Math.sin(want-yaw),Math.cos(want-yaw))*.03;
  turnCam+=((keys.KeyE?1:0)-(keys.KeyQ?1:0))*.035;ca=yaw+turnCam;
  const fx=-Math.sin(ca),fz=Math.cos(ca);
  cam.position.lerp(V(bx-fx*10,h+7,bz-fz*10),intro>=0?1:.1);cam.lookAt(bx+fx*3,h,bz+fz*3);
