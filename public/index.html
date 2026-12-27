@@ -96,8 +96,8 @@ body,button,input{font-family:Jua,sans-serif}
 <script>
 const $=i=>document.getElementById(i),T=THREE,V=(x,y,z)=>new T.Vector3(x,y,z);
 const ren=new T.WebGLRenderer({canvas:$('c'),antialias:true}),sc=new T.Scene(),cam=new T.PerspectiveCamera(65,1,.1,220);
-const size=()=>{ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};size();onresize=size;
-sc.add(new T.HemisphereLight(0xffffff,0x9fd4e8,.9));const sun=new T.DirectionalLight(0xffedc4,.62);sc.add(sun,sun.target);ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+const size=()=>{ren.setPixelRatio(Math.min(1.25,devicePixelRatio));ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};size();onresize=size;
+sc.add(new T.HemisphereLight(0xffffff,0x9fd4e8,.9));const sun=new T.DirectionalLight(0xffedc4,.62);sc.add(sun,sun.target);ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap;sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
 Object.assign(sun.shadow.camera,{left:-17,right:17,top:17,bottom:-17,far:80});sun.shadow.bias=-.001;
 let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
 function pix(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const k=c.getContext('2d');
@@ -376,7 +376,7 @@ function follow(){const S=net.snap;if(!S)return;
  S.g.forEach(([n,done,m,os],i)=>{const G=games[i];if(done&&!G.done)G.lock.forEach(q=>{q.gone=false;q.mesh.visible=true});G.n=n;G.done=done;if(m){G.mark.position.x=m[0];G.mark.position.z=m[1]}os.forEach(([x,y,z,got],j)=>Object.assign(G.o[j],{x,y,z,got}))})}
 // 파란 망토 위치는 손님이 정한다. 방장이 다시 놓거나(ep) 끌어올릴 때(reel)만 방장을 따름
 function predictFix(S,x,y,z,hang){const p=P[1];net.r=!!S.reel;
-  if(S.ep!==net.ep){net.ep=S.ep;Object.assign(p,{x,y,z,vx:0,vy:0,vz:0,kx:0,kz:0,on:null,hang:null,hold:false,lift:false})}
+  if(S.ep!==net.ep){net.ep=S.ep;const f=savePoint(saved);yaw=ca=Math.atan2(-f.dx,f.dz);turnCam=0;Object.assign(p,{x,y,z,vx:0,vy:0,vz:0,kx:0,kz:0,on:null,hang:null,hold:false,lift:false})}
   else if(S.reel){p.x+=(x-p.x)*.3;p.y+=(y-p.y)*.3;p.z+=(z-p.z)*.3;p.vx=p.vy=p.vz=p.kx=p.kz=0;p.on=p.hang=null}}
 // 방장: 손님이 보낸 파란 망토 상태를 그대로 반영
 function applyGuest(){const g=net.in,p=P[1];if(!run||!g.p||g.ep!==net.ep||g.r||p.reel)return;
