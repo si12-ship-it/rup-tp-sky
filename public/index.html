@@ -429,7 +429,7 @@ function step(){
   if(o.hold&&!o.hang&&p.y<o.y-.8)p.lift=true;
   if(!o.hold||(p.on&&p.y>o.y-.5))p.lift=false;
   if(p.lift){if(p.y<o.y+.4){p.vy=.1;p.on=null}const ox=o.x-p.x,oz=o.z-p.z,n=Math.hypot(ox,oz)||1;if(p.y>o.y-.2){p.vx=ox/n*.08;p.vz=oz/n*.08}}
-  let ex=0,ez=0;if(q&&q.t=='belt'){ex=-q.tx*.075;ez=-q.tz*.075}if(q&&q.t=='fan'&&!p.hold&&tick%240>120){ex=q.ux*.085;ez=q.uz*.085}
+  let ex=0,ez=0;if(q&&q.t=='belt'){ex=-q.tx*.025;ez=-q.tz*.025}if(q&&q.t=='fan'&&!p.hold&&tick%240>120){ex=q.ux*.085;ez=q.uz*.085}
   const fall=p.vy;p.on=null;move(p,p.vx+p.kx+ex,p.vy,p.vz+p.kz+ez);
   if(Math.abs(p.kx)+Math.abs(p.kz)>.2)shake=14;if(p.on&&fall<-.16){puff(p,'#ffffff',7);shake=Math.max(shake,-fall*18);sfx(110,.07)}p.kx*=.9;p.kz*=.9;
   if(p.on){if(p.on.t=='crumb'&&!p.on.timer)p.on.timer=1;if(p.on.t=='bounce'){p.vy=.36;p.on=null;sfx(220,.25)}}
