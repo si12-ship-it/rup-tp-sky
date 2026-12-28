@@ -507,8 +507,8 @@ function step(){
   if(p.on){if(p.on.t=='crumb'&&!p.on.timer)p.on.timer=1;if(p.on.t=='jelly'){p.vy=.3;p.on=null;sfx(300,.2)}else if(p.on.t=='bounce'){p.vy=.36;p.on=null;sfx(220,.25)}}
  });
  for(const h of haz){
-  const s=h.s,t=tick*h.sp+h.ph,ux=Math.cos(h.a),uz=Math.sin(h.a),sw=Math.sin(t)*4.5;
-   if(h.k=='roll'){const q=(tick*(.125+s.top*.0002)+h.ph)%h.len,d=11-q;h.o.position.set(s.x+h.dx*d,s.top+.85,s.z+h.dz*d);h.o.children[0].rotation.set(-q*h.dz,0,q*h.dx);
+  const s=h.s,t=tick*h.sp*(h.k=='ball'&&zoneAt(h.s.top)==2?.7:1)+h.ph,ux=Math.cos(h.a),uz=Math.sin(h.a),sw=Math.sin(t)*4.5;
+   if(h.k=='roll'){const q=(tick*(.125+s.top*.0002)*(zoneAt(s.top)==2?.7:1)+h.ph)%h.len,d=11-q;h.o.position.set(s.x+h.dx*d,s.top+.85,s.z+h.dz*d);h.o.children[0].rotation.set(-q*h.dz,0,q*h.dx);
     for(const p of P)if(!p.hold&&p.y<s.top+1.2&&p.y>s.top-1&&Math.hypot(p.x-h.o.position.x,p.z-h.o.position.z)<1.1){p.kx=-h.dx*.3;p.kz=-h.dz*.3;p.vy=.14;p.on=null;sfx(90,.2)}continue}
     if(h.k=='donut'){const q=(tick*.08+h.ph)%h.len,d=11-q,up=Math.abs(Math.sin(q*.9))*2.8;h.o.position.set(s.x+h.dx*d,s.top+1.2+up,s.z+h.dz*d);
      for(const p of P)if(!p.hold&&Math.abs(p.y+.7-h.o.position.y)<1.25&&Math.hypot(p.x-h.o.position.x,p.z-h.o.position.z)<1.2){p.kx=-h.dx*.3;p.kz=-h.dz*.3;p.vy=.14;p.on=null;sfx(90,.2)}continue}
